@@ -1,0 +1,617 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>TuyaSmartHome — Monitor & Control</title>
+  <style>
+    :root {
+      --bg: #0b1017;
+      --panel: #121a24;
+      --panel-2: #182230;
+      --text: #e6edf5;
+      --muted: #8fa1b5;
+      --border: #263445;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --bad: #ef4444;
+      --accent: #38bdf8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    .wrap { max-width: 1240px; margin: 0 auto; padding: 18px; }
+    header {
+      display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;
+      margin-bottom: 16px; padding-bottom: 14px; border-bottom: 1px solid var(--border);
+    }
+    h1 { margin: 0; font-size: 20px; letter-spacing: 0.2px; }
+    .sub { color: var(--muted); font-size: 12px; margin-top: 2px; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    button, select, input {
+      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 7px 11px; font-size: 13px; cursor: pointer;
+    }
+    button:hover:not(:disabled) { border-color: var(--accent); }
+    button.primary { background: #0c4a6e; border-color: var(--accent); }
+    button.danger { border-color: rgba(239,68,68,.5); color: #fca5a5; }
+    button:disabled { opacity: .5; cursor: not-allowed; }
+    .kpis {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px; margin-bottom: 14px;
+    }
+    .kpi {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 14px;
+    }
+    .kpi .label { color: var(--muted); font-size: 12px; }
+    .kpi .val { font-size: 24px; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
+    .kpi .delta { font-size: 12px; margin-top: 4px; color: var(--muted); }
+    .grid-2 {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 12px; margin-bottom: 14px;
+    }
+    .panel {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 14px;
+      margin-bottom: 12px;
+    }
+    .panel-head {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .panel h2 { margin: 0; font-size: 14px; color: var(--text); }
+    .tag-mock {
+      font-size: 11px; padding: 2px 8px; border-radius: 999px;
+      color: #fde68a; border: 1px solid rgba(245,158,11,.45); background: rgba(245,158,11,.12);
+    }
+    .tag-live {
+      font-size: 11px; padding: 2px 8px; border-radius: 999px;
+      color: #86efac; border: 1px solid rgba(34,197,94,.45); background: rgba(34,197,94,.12);
+    }
+    .bar-row { display: grid; grid-template-columns: 150px 1fr 68px; gap: 10px; align-items: center; margin: 8px 0; font-size: 12px; }
+    .bar-track { height: 10px; background: var(--panel-2); border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; background: var(--accent); border-radius: 999px; }
+    .bar-fill.warn { background: var(--warn); }
+    .cards {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 12px; margin-bottom: 14px;
+    }
+    .card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 14px;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .card-top { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
+    .dev-name { font-weight: 700; font-size: 15px; }
+    .dev-id { font-family: ui-monospace, SFMono-Regular, monospace; font-size: 11px; color: var(--muted); }
+    .badge {
+      font-size: 11px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border); white-space: nowrap;
+    }
+    .badge.ok { color: #86efac; border-color: rgba(34,197,94,.4); background: rgba(34,197,94,.12); }
+    .badge.warn { color: #fde68a; border-color: rgba(245,158,11,.45); background: rgba(245,158,11,.12); }
+    .badge.lock { color: #fca5a5; border-color: rgba(239,68,68,.45); background: rgba(239,68,68,.12); }
+    .kv { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: 12px; }
+    .kv div { background: var(--panel-2); padding: 6px 8px; border-radius: 8px; }
+    .kv span { color: var(--muted); display: block; font-size: 10px; }
+    .card-actions { display: flex; gap: 8px; align-items: center; justify-content: space-between; margin-top: auto; }
+    .log {
+      font-family: ui-monospace, SFMono-Regular, monospace; font-size: 12px;
+      max-height: 180px; overflow: auto; background: var(--panel-2); padding: 10px; border-radius: 8px;
+    }
+    .log div { padding: 2px 0; border-bottom: 1px solid rgba(255,255,255,.04); }
+    dialog {
+      background: var(--panel); color: var(--text); border: 1px solid var(--border);
+      border-radius: 12px; padding: 18px; max-width: 500px; width: 92%;
+    }
+    dialog::backdrop { background: rgba(0,0,0,.65); }
+    .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; font-size: 13px; }
+    .field input { width: 100%; cursor: text; }
+    svg.chart { width: 100%; height: 220px; display: block; background: var(--panel-2); border-radius: 10px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>TuyaSmartHome</h1>
+        <div class="sub" id="metaLine">Snapshot: Tuya MCP • 7 devices • Safety lock active for continuous loads</div>
+      </div>
+      <div class="toolbar">
+        <select id="filterSel" aria-label="Filter devices">
+          <option value="all">ทั้งหมด (7)</option>
+          <option value="cz">Smart Plugs (5)</option>
+          <option value="other">Sensors &amp; Lock (2)</option>
+          <option value="alert">มีแจ้งเตือน (1)</option>
+        </select>
+        <button type="button" id="refreshBtn" class="primary">รีเฟรชสถานะ</button>
+        <button type="button" id="cfgBtn">ตั้งค่า Endpoint &amp; Supabase</button>
+        <button type="button" id="unlockBtn" class="danger">ปลดล็อกโหลดต่อเนื่อง: ปิด</button>
+      </div>
+    </header>
+
+    <section class="kpis" id="kpiGrid"></section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <h2>กราฟกำลังไฟย้อนหลัง 24 ชม. (raw `power`)</h2>
+          <span class="tag-mock" id="historyBadge">[ข้อมูลจำลอง - รอแทนที่]</span>
+        </div>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <select id="historyDevSel" aria-label="Select device for history"></select>
+          <button type="button" id="syncSupabaseBtn">ดึงจาก Supabase</button>
+        </div>
+      </div>
+      <svg class="chart" id="historyChart" viewBox="0 0 960 220" role="img" aria-label="Historical power chart"></svg>
+      <div class="sub" id="historyNote" style="margin-top:6px;">
+        Schema ใน Supabase: <code>device_id</code>, <code>recorded_at</code> (ISO), <code>power</code> (numeric)
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div class="panel" style="margin-bottom:0;">
+        <h2>กำลังไฟปลั๊ก (raw `cur_power`)</h2>
+        <div id="powerBars"></div>
+      </div>
+      <div class="panel" style="margin-bottom:0;">
+        <h2>แรงดันไฟฟ้า (ประมาณการ `cur_voltage / 10` V)</h2>
+        <div id="voltBars"></div>
+      </div>
+    </section>
+
+    <section class="cards" id="deviceCards" style="margin-top:12px;"></section>
+
+    <section class="panel" style="margin-bottom:0;">
+      <h2>บันทึกการทำงาน / Guardrail Audit Log</h2>
+      <div class="log" id="auditLog"></div>
+    </section>
+  </div>
+
+  <dialog id="cfgDialog">
+    <form method="dialog" id="cfgForm">
+      <h2 style="margin:0 0 10px;">ตั้งค่า Bridge / Proxy &amp; Supabase</h2>
+      <div class="field">
+        <label for="statusUrlInput">Status URL (GET คืน `{ devices: [...] }`)</label>
+        <input id="statusUrlInput" placeholder="https://.../api/tuya/status (ว่าง = Snapshot)" />
+      </div>
+      <div class="field">
+        <label for="controlUrlInput">Control URL (POST `{ device_id, code, turn_on }`)</label>
+        <input id="controlUrlInput" placeholder="https://.../api/tuya/control" />
+      </div>
+      <div class="field">
+        <label for="tokenInput">Proxy Bearer Token (optional)</label>
+        <input id="tokenInput" type="password" placeholder="optional" />
+      </div>
+      <hr style="border:0; border-top:1px solid var(--border); margin:12px 0;" />
+      <div class="field">
+        <label for="sbUrlInput">Supabase URL</label>
+        <input id="sbUrlInput" placeholder="https://<project-ref>.supabase.co" />
+      </div>
+      <div class="field">
+        <label for="sbKeyInput">Supabase Anon / Publishable Key (read-only RLS SELECT)</label>
+        <input id="sbKeyInput" type="password" placeholder="sb_publishable_... หรือ anon key" />
+      </div>
+      <div class="field">
+        <label for="sbTableInput">Supabase Table Name</label>
+        <input id="sbTableInput" value="tuya_device_telemetry" />
+      </div>
+      <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:12px;">
+        <button type="button" id="cancelCfgBtn">ยกเลิก</button>
+        <button type="submit" class="primary">บันทึก</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script>
+    const CRITICAL_IDS = new Set([
+      "ebfc1d16d8f5ac5c44tpal", // ตู้เย็น
+      "ebfed89cc6fb4361d67kqv"  // ปั๊มน้ำ
+    ]);
+
+    const STORAGE_KEY = "tuya_smart_home_config_v1";
+    const DEFAULT_CONFIG = {
+      statusUrl: "https://bopmxaeijkqywojdbeyo.supabase.co/functions/v1/tuya-proxy/status",
+      controlUrl: "https://bopmxaeijkqywojdbeyo.supabase.co/functions/v1/tuya-proxy/control",
+      token: "",
+      sbUrl: "https://bopmxaeijkqywojdbeyo.supabase.co",
+      sbKey: "",
+      sbTable: "tuya_device_telemetry"
+    };
+
+    function loadConfig() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return { ...DEFAULT_CONFIG };
+        const parsed = JSON.parse(raw);
+        return { ...DEFAULT_CONFIG, ...parsed };
+      } catch {
+        return { ...DEFAULT_CONFIG };
+      }
+    }
+
+    function saveConfig() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
+      } catch {
+        // ignore storage quota errors
+      }
+    }
+
+    let unlockCritical = false;
+    let isLiveHistory = false;
+    let lastUpdatedAt = "2026-12-23 Snapshot";
+    let config = loadConfig();
+
+    let devices = [
+      { id: "eb46d5ac1940acca76slyp", name: "ตู้ปลา", category: "cz", isOnline: true, controllable: true, code: "switch_1", powerOn: true, voltage: 2308, current: 174, power: 302, fault: 0, note: "add_ele: 16" },
+      { id: "ebfc1d16d8f5ac5c44tpal", name: "ตู้เย็น", category: "cz", isOnline: true, controllable: true, code: "switch_1", powerOn: true, voltage: 2404, current: 455, power: 655, fault: 0, note: "โหลดต่อเนื่อง" },
+      { id: "eb6e3e44c6f6a977480nbv", name: "เครื่องย่อยเศษอาหาร", category: "cz", isOnline: true, controllable: true, code: "switch_1", powerOn: false, voltage: 2374, current: 0, power: 0, fault: 0, note: "add_ele: 1" },
+      { id: "ebfed89cc6fb4361d67kqv", name: "ปั๊มน้ำ", category: "cz", isOnline: true, controllable: true, code: "switch_1", powerOn: true, voltage: 2381, current: 0, power: 0, fault: 0, note: "โหลดต่อเนื่อง • stand-by" },
+      { id: "eb36a34b0f9e71d588owtj", name: "เครื่องซักผ้า", category: "cz", isOnline: true, controllable: true, code: "switch_1", powerOn: true, voltage: 2340, current: 0, power: 0, fault: 0, note: "add_ele: 64" },
+      { id: "ebd76c87ad85e6d87fco6d", name: "Air purifier (KJ-1200)", category: "kj", isOnline: true, controllable: true, code: "switch", powerOn: false, voltage: null, current: null, power: null, fault: 0, note: "air_quality: good • mid" },
+      { id: "ebed9970e1b8a2f1fdsjpg", name: "Smart Lock", category: "ms", isOnline: true, controllable: false, code: null, powerOn: null, voltage: null, current: null, power: null, fault: 0, note: "battery: medium • wrong_finger" }
+    ];
+
+    // [ข้อมูลจำลอง - รอแทนที่] อนุกรมเวลา 24 ชั่วโมง (ช่วงละ 2 ชม.)
+    const mockSeries = {
+      ebfc1d16d8f5ac5c44tpal: [580, 620, 410, 670, 655, 590, 640, 610, 660, 520, 650, 655, 635],
+      eb46d5ac1940acca76slyp: [290, 295, 300, 288, 305, 310, 298, 302, 304, 297, 301, 300, 302],
+      ebfed89cc6fb4361d67kqv: [0, 0, 180, 0, 0, 210, 0, 0, 0, 165, 0, 0, 0],
+      eb6e3e44c6f6a977480nbv: [0, 0, 0, 0, 0, 120, 0, 0, 0, 0, 0, 0, 0],
+      eb36a34b0f9e71d588owtj: [0, 0, 0, 0, 420, 380, 0, 0, 0, 0, 0, 0, 0],
+      ebd76c87ad85e6d87fco6d: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      ebed9970e1b8a2f1fdsjpg: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    };
+    let liveSeriesByDevice = {};
+
+    function logMsg(text) {
+      const el = document.getElementById("auditLog");
+      if (!el) return;
+      const row = document.createElement("div");
+      const ts = new Date().toLocaleTimeString("th-TH", { hour12: false });
+      row.textContent = `[${ts}] ${text}`;
+      el.prepend(row);
+    }
+
+    function updateMeta() {
+      const meta = document.getElementById("metaLine");
+      if (!meta) return;
+      const mode = config.statusUrl ? "Live Proxy" : "Snapshot";
+      meta.textContent = `${mode} • ${devices.length} devices • Updated: ${lastUpdatedAt} • Safety lock active for continuous loads`;
+    }
+
+    function hasAlert(d) {
+      return d.fault !== 0 || String(d.note || "").includes("wrong_finger") || !d.isOnline;
+    }
+
+    function populateHistorySelect() {
+      const sel = document.getElementById("historyDevSel");
+      if (!sel) return;
+      const prev = sel.value;
+      sel.innerHTML = devices.map(d => `<option value="${d.id}">${d.name}</option>`).join("");
+      sel.value = devices.some(d => d.id === prev) ? prev : "ebfc1d16d8f5ac5c44tpal";
+    }
+
+    function renderHistoryChart() {
+      const sel = document.getElementById("historyDevSel");
+      const svg = document.getElementById("historyChart");
+      const badge = document.getElementById("historyBadge");
+      if (!sel || !svg || !badge) return;
+
+      const devId = sel.value;
+      const points = liveSeriesByDevice[devId] || mockSeries[devId] || Array(13).fill(0);
+
+      badge.textContent = isLiveHistory && liveSeriesByDevice[devId] ? "Supabase Live" : "[ข้อมูลจำลอง - รอแทนที่]";
+      badge.className = isLiveHistory && liveSeriesByDevice[devId] ? "tag-live" : "tag-mock";
+
+      const w = 960, h = 220, padL = 54, padR = 20, padT = 18, padB = 34;
+      const maxVal = Math.max(100, ...points.map(p => Number(p?.power ?? p) || 0));
+      const plotW = w - padL - padR;
+      const plotH = h - padT - padB;
+
+      const coords = points.map((p, i) => {
+        const val = Number(p?.power ?? p) || 0;
+        const x = padL + (points.length === 1 ? 0 : (i / (points.length - 1)) * plotW);
+        const y = padT + plotH - (val / maxVal) * plotH;
+        return { x, y, val, label: p?.label || `${String(i * 2).padStart(2, "0")}:00` };
+      });
+
+      const linePath = coords.map((c, i) => `${i === 0 ? "M" : "L"}${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(" ");
+      const areaPath = `${linePath} L${coords[coords.length - 1].x.toFixed(1)},${(padT + plotH).toFixed(1)} L${coords[0].x.toFixed(1)},${(padT + plotH).toFixed(1)} Z`;
+
+      const gridLines = [0, 0.5, 1].map(r => {
+        const y = padT + plotH * (1 - r);
+        const lbl = Math.round(maxVal * r);
+        return `<line x1="${padL}" y1="${y}" x2="${w - padR}" y2="${y}" stroke="#263445" stroke-dasharray="4,4" />
+                <text x="${padL - 8}" y="${y + 4}" fill="#8fa1b5" font-size="11" text-anchor="end">${lbl}</text>`;
+      }).join("");
+
+      const xLabels = coords.filter((_, i) => i % 2 === 0).map(c =>
+        `<text x="${c.x}" y="${h - 10}" fill="#8fa1b5" font-size="11" text-anchor="middle">${c.label}</text>`
+      ).join("");
+
+      const dots = coords.map(c =>
+        `<circle cx="${c.x}" cy="${c.y}" r="3.5" fill="#38bdf8"><title>${c.label}: ${c.val}</title></circle>`
+      ).join("");
+
+      svg.innerHTML = `
+        <defs>
+          <linearGradient id="pwrGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.38" />
+            <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.02" />
+          </linearGradient>
+        </defs>
+        ${gridLines}
+        <path d="${areaPath}" fill="url(#pwrGrad)" />
+        <path d="${linePath}" fill="none" stroke="#38bdf8" stroke-width="2.5" />
+        ${dots}
+        ${xLabels}
+      `;
+    }
+
+    async function fetchSupabaseHistory() {
+      const btn = document.getElementById("syncSupabaseBtn");
+      const devId = document.getElementById("historyDevSel").value;
+      if (!config.sbUrl || !config.sbKey) {
+        isLiveHistory = false;
+        logMsg("Supabase ยังไม่ได้ตั้งค่า — แสดงกราฟ [ข้อมูลจำลอง - รอแทนที่]");
+        renderHistoryChart();
+        return;
+      }
+      if (btn) { btn.disabled = true; btn.textContent = "กำลังดึง..."; }
+      try {
+        const base = config.sbUrl.replace(/\/+$/, "");
+        const table = encodeURIComponent(config.sbTable || "tuya_device_telemetry");
+        const url = `${base}/rest/v1/${table}?device_id=eq.${encodeURIComponent(devId)}&select=recorded_at,power&order=recorded_at.desc&limit=48`;
+        const res = await fetch(url, {
+          headers: {
+            apikey: config.sbKey,
+            Authorization: `Bearer ${config.sbKey}`
+          }
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const rows = await res.json();
+        if (!Array.isArray(rows) || rows.length === 0) throw new Error("empty rows");
+        rows.reverse();
+        liveSeriesByDevice[devId] = rows.map(r => ({
+          power: r.power,
+          label: new Date(r.recorded_at).toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit", hour12: false })
+        }));
+        isLiveHistory = true;
+        logMsg(`Supabase telemetry loaded for ${devId} (${rows.length} rows)`);
+      } catch (err) {
+        isLiveHistory = false;
+        logMsg(`Supabase fallback mock (${devId}): ${err.message}`);
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = "ดึงจาก Supabase"; }
+        renderHistoryChart();
+      }
+    }
+
+    function renderKPIs() {
+      const online = devices.filter(d => d.isOnline).length;
+      const plugsOn = devices.filter(d => d.category === "cz" && d.powerOn).length;
+      const totalPower = devices.reduce((s, d) => s + (d.power || 0), 0);
+      const alerts = devices.filter(hasAlert).length;
+
+      document.getElementById("kpiGrid").innerHTML = `
+        <div class="kpi"><div class="label">อุปกรณ์ออนไลน์</div><div class="val">${online} / ${devices.length}</div><div class="delta">โหมด: ${config.statusUrl ? "Live Proxy" : "Snapshot / Dry-Run"}</div></div>
+        <div class="kpi"><div class="label">ปลั๊กที่เปิดอยู่</div><div class="val">${plugsOn} / 5</div><div class="delta">รวมตู้เย็นและปั๊มน้ำ</div></div>
+        <div class="kpi"><div class="label">กำลังไฟรวม (raw)</div><div class="val">${totalPower}</div><div class="delta">สูงสุด: ตู้เย็น (655)</div></div>
+        <div class="kpi"><div class="label">แจ้งเตือน / Fault</div><div class="val" style="color:${alerts ? "var(--warn)" : "var(--ok)"}">${alerts}</div><div class="delta">Smart Lock: wrong_finger</div></div>
+      `;
+    }
+
+    function renderBars() {
+      const plugs = devices.filter(d => d.category === "cz");
+      const maxP = Math.max(1, ...plugs.map(d => d.power || 0));
+      document.getElementById("powerBars").innerHTML = plugs.map(d => {
+        const pct = Math.round(((d.power || 0) / maxP) * 100);
+        const cls = CRITICAL_IDS.has(d.id) ? "bar-fill warn" : "bar-fill";
+        return `<div class="bar-row"><span>${d.name}</span><div class="bar-track"><div class="${cls}" style="width:${pct}%"></div></div><strong>${d.power ?? 0}</strong></div>`;
+      }).join("");
+
+      document.getElementById("voltBars").innerHTML = plugs.map(d => {
+        const v = d.voltage ? (d.voltage / 10).toFixed(1) : "-";
+        const pct = d.voltage ? Math.min(100, Math.max(0, Math.round(((d.voltage / 10 - 200) / 60) * 100))) : 0;
+        return `<div class="bar-row"><span>${d.name}</span><div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div><strong>${v} V</strong></div>`;
+      }).join("");
+    }
+
+    function renderCards() {
+      const filter = document.getElementById("filterSel").value;
+      const list = devices.filter(d => {
+        if (filter === "cz") return d.category === "cz";
+        if (filter === "other") return d.category !== "cz";
+        if (filter === "alert") return hasAlert(d);
+        return true;
+      });
+
+      document.getElementById("deviceCards").innerHTML = list.map(d => {
+        const isCrit = CRITICAL_IDS.has(d.id);
+        const locked = isCrit && !unlockCritical;
+        const badge = !d.isOnline
+          ? `<span class="badge lock">Offline</span>`
+          : hasAlert(d)
+            ? `<span class="badge warn">Alert</span>`
+            : `<span class="badge ok">Online</span>`;
+
+        const actionBtn = !d.controllable
+          ? `<span class="dev-id">Read-only sensor</span>`
+          : `<button type="button" data-toggle-id="${d.id}" ${locked ? "disabled title='ปลดล็อกโหลดต่อเนื่องก่อน'" : ""}>${d.powerOn ? "สั่งปิด" : "สั่งเปิด"}</button>`;
+
+        return `
+          <article class="card">
+            <div class="card-top">
+              <div>
+                <div class="dev-name">${d.name}</div>
+                <div class="dev-id">${d.id}</div>
+              </div>
+              ${badge}
+            </div>
+            <div class="kv">
+              <div><span>สวิตช์ (${d.code || "-"})</span>${d.powerOn === null ? "N/A" : (d.powerOn ? "ON" : "OFF")}</div>
+              <div><span>กำลังไฟ / แรงดัน</span>${d.power ?? "-"} / ${d.voltage ? (d.voltage/10).toFixed(1)+"V" : "-"}</div>
+            </div>
+            <div class="dev-id">${d.note} ${isCrit ? (locked ? "• [LOCKED]" : "• [UNLOCKED]") : ""}</div>
+            <div class="card-actions">${actionBtn}<span class="dev-id">cat: ${d.category}</span></div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    async function toggleDevice(id, btn) {
+      const d = devices.find(x => x.id === id);
+      if (!d || !d.controllable) return;
+      if (CRITICAL_IDS.has(id) && !unlockCritical) {
+        logMsg(`BLOCKED control_switch on ${d.name} (${id}) by safety lock`);
+        return;
+      }
+      const nextState = !d.powerOn;
+      if (config.controlUrl) {
+        if (!config.token) {
+          logMsg(`กรุณาใส่ Proxy Bearer Token ในปุ่ม "ตั้งค่า Endpoint & Supabase" ก่อนสั่งงานจริง`);
+          document.getElementById("cfgBtn").click();
+          return;
+        }
+        const prevText = btn ? btn.textContent : "";
+        if (btn) { btn.disabled = true; btn.textContent = "กำลังสั่ง..."; }
+        try {
+          const headers = {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${config.token}`
+          };
+          const res = await fetch(config.controlUrl, {
+            method: "POST",
+            headers,
+            body: JSON.stringify({
+              device_id: id,
+              code: d.code,
+              turn_on: nextState,
+              unlock_critical: unlockCritical
+            })
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            throw new Error(data?.error ? `HTTP ${res.status}: ${data.error}` : `HTTP ${res.status}`);
+          }
+          d.powerOn = nextState;
+          logMsg(`LIVE ${nextState ? "ON" : "OFF"} -> ${d.name} (${id})`);
+        } catch (err) {
+          logMsg(`ERROR control ${d.name}: ${err.message}`);
+        } finally {
+          if (btn) { btn.disabled = false; btn.textContent = prevText; }
+        }
+      } else {
+        d.powerOn = nextState;
+        logMsg(`DRY-RUN ${nextState ? "ON" : "OFF"} -> ${d.name} (${id}) [ยังไม่ได้ตั้งค่า Control URL]`);
+      }
+      renderAll();
+    }
+
+    async function refreshStatus() {
+      const btn = document.getElementById("refreshBtn");
+      if (btn) { btn.disabled = true; btn.textContent = "กำลังรีเฟรช..."; }
+      try {
+        if (!config.statusUrl) {
+          lastUpdatedAt = new Date().toLocaleTimeString("th-TH", { hour12: false }) + " (Snapshot)";
+          logMsg("Refresh OK — Snapshot mode (ยังไม่ได้ตั้งค่า Status URL จึงไม่ยิง API ตรงจากเบราว์เซอร์)");
+        } else if (!config.token) {
+          logMsg(`ยังไม่ได้ใส่ Proxy Bearer Token — แสดงข้อมูล Snapshot (กดปุ่ม "ตั้งค่า Endpoint & Supabase" เพื่อใส่ token)`);
+        } else {
+          const res = await fetch(config.statusUrl, {
+            headers: { "Authorization": `Bearer ${config.token}` }
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            throw new Error(data?.error ? `HTTP ${res.status}: ${data.error}` : `HTTP ${res.status}`);
+          }
+          if (Array.isArray(data.devices)) {
+            devices = data.devices;
+            populateHistorySelect();
+            lastUpdatedAt = new Date().toLocaleTimeString("th-TH", { hour12: false });
+            logMsg(`LIVE refresh OK (${devices.length} devices)`);
+          } else {
+            throw new Error("Response JSON ไม่มี array 'devices'");
+          }
+        }
+      } catch (err) {
+        logMsg(`LIVE refresh failed: ${err.message}`);
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = "รีเฟรชสถานะ"; }
+        updateMeta();
+        renderAll();
+      }
+    }
+
+    function renderAll() {
+      renderKPIs();
+      renderBars();
+      renderCards();
+      renderHistoryChart();
+    }
+
+    document.getElementById("deviceCards").addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-toggle-id]");
+      if (btn) toggleDevice(btn.getAttribute("data-toggle-id"), btn);
+    });
+    document.getElementById("filterSel").addEventListener("change", renderCards);
+    document.getElementById("historyDevSel").addEventListener("change", renderHistoryChart);
+    document.getElementById("syncSupabaseBtn").addEventListener("click", fetchSupabaseHistory);
+    document.getElementById("refreshBtn").addEventListener("click", refreshStatus);
+    document.getElementById("unlockBtn").addEventListener("click", (e) => {
+      unlockCritical = !unlockCritical;
+      e.target.textContent = `ปลดล็อกโหลดต่อเนื่อง: ${unlockCritical ? "เปิด" : "ปิด"}`;
+      logMsg(`Safety lock for fridge/pump -> ${unlockCritical ? "UNLOCKED" : "LOCKED"}`);
+      renderCards();
+    });
+
+    const dlg = document.getElementById("cfgDialog");
+    const statusUrlInput = document.getElementById("statusUrlInput");
+    const controlUrlInput = document.getElementById("controlUrlInput");
+    const tokenInput = document.getElementById("tokenInput");
+    const sbUrlInput = document.getElementById("sbUrlInput");
+    const sbKeyInput = document.getElementById("sbKeyInput");
+    const sbTableInput = document.getElementById("sbTableInput");
+
+    document.getElementById("cfgBtn").addEventListener("click", () => {
+      statusUrlInput.value = config.statusUrl;
+      controlUrlInput.value = config.controlUrl;
+      tokenInput.value = config.token;
+      sbUrlInput.value = config.sbUrl;
+      sbKeyInput.value = config.sbKey;
+      sbTableInput.value = config.sbTable;
+      dlg.showModal();
+    });
+    document.getElementById("cancelCfgBtn").addEventListener("click", () => dlg.close());
+    document.getElementById("cfgForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      config = {
+        statusUrl: statusUrlInput.value.trim(),
+        controlUrl: controlUrlInput.value.trim(),
+        token: tokenInput.value.trim(),
+        sbUrl: sbUrlInput.value.trim(),
+        sbKey: sbKeyInput.value.trim(),
+        sbTable: sbTableInput.value.trim() || "tuya_device_telemetry"
+      };
+      saveConfig();
+      dlg.close();
+      updateMeta();
+      logMsg(`Saved config to localStorage (status=${config.statusUrl ? "set" : "none"}, token=${config.token ? "set" : "none"}, sb=${config.sbUrl ? "set" : "none"})`);
+      refreshStatus();
+      if (config.sbKey) fetchSupabaseHistory();
+    });
+
+    populateHistorySelect();
+    updateMeta();
+    renderAll();
+    logMsg("Loaded TuyaSmartHome (pre-configured with Supabase Edge Function tuya-proxy)");
+    if (config.statusUrl && config.token) {
+      refreshStatus();
+    }
+  </script>
+</body>
+</html>
