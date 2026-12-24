@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230c4a6e'/%3E%3Cpath d='M16 6L6 15h3v10h14V15h3L16 6z' fill='%2338bdf8'/%3E%3C/svg%3E" />
   <title>TuyaSmartHome — Monitor & Control</title>
   <style>
     :root {
@@ -26,7 +27,86 @@
       color: var(--text);
       line-height: 1.45;
       overflow-x: hidden;
+      min-height: 100dvh;
     }
+    [hidden] { display: none !important; }
+
+    /* Login Gate */
+    .login-shell {
+      min-height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding:
+        max(20px, env(safe-area-inset-top))
+        max(16px, env(safe-area-inset-right))
+        max(24px, env(safe-area-inset-bottom))
+        max(16px, env(safe-area-inset-left));
+    }
+    .login-card {
+      width: min(420px, 100%);
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 26px 22px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+    .login-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .login-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: #0c4a6e;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .login-brand h1 { margin: 0; font-size: 20px; }
+    .login-brand p { margin: 2px 0 0; color: var(--muted); font-size: 12.5px; }
+    .pw-wrap { position: relative; display: flex; align-items: center; }
+    .pw-wrap input { padding-right: 46px; }
+    .pw-toggle {
+      position: absolute;
+      right: 4px;
+      background: transparent;
+      border: 0;
+      color: var(--muted);
+      min-height: 36px;
+      min-width: 36px;
+      padding: 0;
+      border-radius: 8px;
+      font-size: 13px;
+    }
+    .pw-toggle:hover:not(:disabled) { color: var(--text); border-color: transparent; }
+    .login-error {
+      margin: 10px 0 0;
+      padding: 9px 11px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      color: #fecaca;
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      overflow-wrap: anywhere;
+    }
+    .login-submit {
+      width: 100%;
+      margin-top: 14px;
+      font-weight: 600;
+    }
+    .login-foot {
+      margin: 14px 0 0;
+      text-align: center;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    /* Dashboard */
     .wrap {
       max-width: 1280px;
       margin: 0 auto;
@@ -43,6 +123,22 @@
     .head-title { min-width: 0; }
     h1 { margin: 0; font-size: 20px; letter-spacing: 0.2px; }
     .sub { color: var(--muted); font-size: 12px; margin-top: 2px; overflow-wrap: anywhere; }
+    .user-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 6px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      color: #bae6fd;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      background: rgba(12, 74, 110, 0.35);
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
     .toolbar {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -54,12 +150,20 @@
       border-radius: 10px; padding: 9px 12px; font-size: 14px; cursor: pointer;
       min-height: 44px; touch-action: manipulation;
     }
+    input { width: 100%; cursor: text; }
+    input:focus, select:focus, button:focus-visible {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.2);
+    }
     select { width: 100%; min-width: 0; }
     button { min-width: 0; white-space: normal; line-height: 1.25; }
     button:hover:not(:disabled) { border-color: var(--accent); }
     button.primary { background: #0c4a6e; border-color: var(--accent); }
     button.danger { border-color: rgba(239,68,68,.5); color: #fca5a5; }
     button:disabled { opacity: .5; cursor: not-allowed; }
+    .field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 12px; font-size: 13px; }
+    .field label { color: #cbd5e1; font-size: 12.5px; }
     .kpis {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -151,25 +255,14 @@
       overflow-wrap: anywhere; -webkit-overflow-scrolling: touch;
     }
     .log div { padding: 4px 0; border-bottom: 1px solid rgba(255,255,255,.04); }
-    dialog {
-      background: var(--panel); color: var(--text); border: 1px solid var(--border);
-      border-radius: 14px; padding: 16px;
-      width: min(500px, calc(100vw - 24px));
-      max-height: calc(100dvh - 32px);
-      overflow-y: auto;
-    }
-    dialog::backdrop { background: rgba(0,0,0,.65); }
-    .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; font-size: 13px; }
-    .field input { width: 100%; cursor: text; font-size: 16px; }
-    .dialog-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; flex-wrap: wrap; }
     svg.chart {
       width: 100%; height: auto; aspect-ratio: 960 / 260; min-height: 170px; max-height: 260px;
       display: block; background: var(--panel-2); border-radius: 10px;
     }
+
     /* iOS Safari: prevent auto-zoom on form focus */
     @media (max-width: 639px) {
       select, input { font-size: 16px; }
-      .dialog-actions button { flex: 1; }
     }
     /* Very narrow phones */
     @media (max-width: 390px) {
@@ -189,8 +282,7 @@
       .panel-head { flex-direction: row; align-items: center; justify-content: space-between; }
       .panel-controls { width: auto; display: flex; gap: 8px; align-items: center; }
       .panel-controls select { width: auto; min-width: 190px; }
-      button, select { font-size: 13px; }
-      .field input { font-size: 14px; }
+      button, select, input { font-size: 13.5px; }
     }
     @media (min-width: 768px) {
       header { flex-direction: row; align-items: center; justify-content: space-between; }
@@ -210,11 +302,50 @@
   </style>
 </head>
 <body>
-  <div class="wrap">
+  <!-- Full-screen Email + Password Login Gate -->
+  <main class="login-shell" id="loginShell">
+    <section class="login-card" aria-label="Sign in">
+      <div class="login-brand">
+        <div class="login-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 10.5L12 3l9 7.5"></path>
+            <path d="M5 9.5V20h14V9.5"></path>
+            <rect x="9.5" y="13" width="5" height="7" rx="1"></rect>
+          </svg>
+        </div>
+        <div>
+          <h1>TuyaSmartHome</h1>
+          <p>เข้าสู่ระบบด้วยอีเมลและรหัสผ่านเท่านั้น</p>
+        </div>
+      </div>
+
+      <form id="loginForm" autocomplete="on">
+        <div class="field">
+          <label for="loginEmail">อีเมล (Email)</label>
+          <input id="loginEmail" name="email" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" required />
+        </div>
+        <div class="field">
+          <label for="loginPassword">รหัสผ่าน (Password)</label>
+          <div class="pw-wrap">
+            <input id="loginPassword" name="password" type="password" autocomplete="current-password" placeholder="••••••••" required />
+            <button type="button" class="pw-toggle" id="pwToggleBtn" aria-label="แสดงหรือซ่อนรหัสผ่าน">แสดง</button>
+          </div>
+        </div>
+        <button type="submit" id="loginBtn" class="primary login-submit">เข้าสู่ระบบ</button>
+        <div class="login-error" id="loginError" role="alert" hidden></div>
+      </form>
+
+      <p class="login-foot">ยืนยันตัวตนผ่าน Supabase Auth • สำหรับผู้ดูแลที่ได้รับอนุญาต</p>
+    </section>
+  </main>
+
+  <!-- Authenticated Dashboard -->
+  <div class="wrap" id="appShell" hidden>
     <header>
       <div class="head-title">
         <h1>TuyaSmartHome</h1>
-        <div class="sub" id="metaLine">Snapshot: Tuya MCP • 7 devices • Safety lock active for continuous loads</div>
+        <div class="sub" id="metaLine">Live Proxy • 7 devices • Safety lock active for continuous loads</div>
+        <div class="user-chip" id="userEmailChip"></div>
       </div>
       <div class="toolbar">
         <select id="filterSel" aria-label="Filter devices">
@@ -224,8 +355,8 @@
           <option value="alert">มีแจ้งเตือน (1)</option>
         </select>
         <button type="button" id="refreshBtn" class="primary">รีเฟรชสถานะ</button>
-        <button type="button" id="cfgBtn">ตั้งค่า Endpoint &amp; Supabase</button>
         <button type="button" id="unlockBtn" class="danger">ปลดล็อกโหลดต่อเนื่อง: ปิด</button>
+        <button type="button" id="logoutBtn">ออกจากระบบ</button>
       </div>
     </header>
 
@@ -267,80 +398,25 @@
     </section>
   </div>
 
-  <dialog id="cfgDialog">
-    <form method="dialog" id="cfgForm">
-      <h2 style="margin:0 0 10px;">ตั้งค่า Bridge / Proxy &amp; Supabase</h2>
-      <div class="field">
-        <label for="statusUrlInput">Status URL (GET คืน `{ devices: [...] }`)</label>
-        <input id="statusUrlInput" placeholder="https://.../api/tuya/status (ว่าง = Snapshot)" />
-      </div>
-      <div class="field">
-        <label for="controlUrlInput">Control URL (POST `{ device_id, code, turn_on }`)</label>
-        <input id="controlUrlInput" placeholder="https://.../api/tuya/control" />
-      </div>
-      <div class="field">
-        <label for="tokenInput">Proxy Bearer Token (optional)</label>
-        <input id="tokenInput" type="password" placeholder="optional" />
-      </div>
-      <hr style="border:0; border-top:1px solid var(--border); margin:12px 0;" />
-      <div class="field">
-        <label for="sbUrlInput">Supabase URL</label>
-        <input id="sbUrlInput" placeholder="https://<project-ref>.supabase.co" />
-      </div>
-      <div class="field">
-        <label for="sbKeyInput">Supabase Anon / Publishable Key (read-only RLS SELECT)</label>
-        <input id="sbKeyInput" type="password" placeholder="sb_publishable_... หรือ anon key" />
-      </div>
-      <div class="field">
-        <label for="sbTableInput">Supabase Table Name</label>
-        <input id="sbTableInput" value="tuya_device_telemetry" />
-      </div>
-      <div class="dialog-actions">
-        <button type="button" id="cancelCfgBtn">ยกเลิก</button>
-        <button type="submit" class="primary">บันทึก</button>
-      </div>
-    </form>
-  </dialog>
-
   <script>
+    // Public Supabase project config (publishable key is safe for client-side use with RLS & Auth)
+    const SUPABASE_URL = "https://bopmxaeijkqywojdbeyo.supabase.co";
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_3waBeOpIAFt5cbINqmhPqg_J5L12q_-";
+    const PROXY_BASE = `${SUPABASE_URL}/functions/v1/tuya-proxy`;
+    const STATUS_URL = `${PROXY_BASE}/status`;
+    const CONTROL_URL = `${PROXY_BASE}/control`;
+    const TELEMETRY_TABLE = "tuya_device_telemetry";
+    const SESSION_KEY = "tuya_auth_session_v1";
+
     const CRITICAL_IDS = new Set([
       "ebfc1d16d8f5ac5c44tpal", // ตู้เย็น
       "ebfed89cc6fb4361d67kqv"  // ปั๊มน้ำ
     ]);
 
-    const STORAGE_KEY = "tuya_smart_home_config_v1";
-    const DEFAULT_CONFIG = {
-      statusUrl: "https://bopmxaeijkqywojdbeyo.supabase.co/functions/v1/tuya-proxy/status",
-      controlUrl: "https://bopmxaeijkqywojdbeyo.supabase.co/functions/v1/tuya-proxy/control",
-      token: "",
-      sbUrl: "https://bopmxaeijkqywojdbeyo.supabase.co",
-      sbKey: "",
-      sbTable: "tuya_device_telemetry"
-    };
-
-    function loadConfig() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return { ...DEFAULT_CONFIG };
-        const parsed = JSON.parse(raw);
-        return { ...DEFAULT_CONFIG, ...parsed };
-      } catch {
-        return { ...DEFAULT_CONFIG };
-      }
-    }
-
-    function saveConfig() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
-      } catch {
-        // ignore storage quota errors
-      }
-    }
-
+    let session = loadSession();
     let unlockCritical = false;
     let isLiveHistory = false;
-    let lastUpdatedAt = "2026-12-23 Snapshot";
-    let config = loadConfig();
+    let lastUpdatedAt = "Snapshot";
 
     let devices = [
       { id: "eb46d5ac1940acca76slyp", name: "ตู้ปลา", category: "cz", isOnline: true, controllable: true, code: "switch_1", powerOn: true, voltage: 2308, current: 174, power: 302, fault: 0, note: "add_ele: 16" },
@@ -364,6 +440,122 @@
     };
     let liveSeriesByDevice = {};
 
+    function esc(str) {
+      return String(str ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#39;");
+    }
+
+    function loadSession() {
+      try {
+        const raw = localStorage.getItem(SESSION_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed?.access_token) return null;
+        return parsed;
+      } catch {
+        return null;
+      }
+    }
+
+    function saveSession(next) {
+      session = next;
+      try {
+        if (next) {
+          localStorage.setItem(SESSION_KEY, JSON.stringify(next));
+        } else {
+          localStorage.removeItem(SESSION_KEY);
+        }
+      } catch {
+        // ignore storage errors
+      }
+    }
+
+    function showLogin(errorMsg = "") {
+      document.getElementById("loginShell").hidden = false;
+      document.getElementById("appShell").hidden = true;
+      const errEl = document.getElementById("loginError");
+      if (errorMsg) {
+        errEl.textContent = errorMsg;
+        errEl.hidden = false;
+      } else {
+        errEl.textContent = "";
+        errEl.hidden = true;
+      }
+    }
+
+    function showApp() {
+      document.getElementById("loginShell").hidden = true;
+      document.getElementById("appShell").hidden = false;
+      const chip = document.getElementById("userEmailChip");
+      if (chip) chip.textContent = session?.user?.email || "Authenticated";
+      populateHistorySelect();
+      updateMeta();
+      renderAll();
+    }
+
+    async function refreshSessionToken() {
+      if (!session?.refresh_token) return false;
+      try {
+        const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            apikey: SUPABASE_PUBLISHABLE_KEY,
+          },
+          body: JSON.stringify({ refresh_token: session.refresh_token }),
+        });
+        if (!res.ok) return false;
+        const data = await res.json();
+        if (!data?.access_token) return false;
+        saveSession({
+          access_token: data.access_token,
+          refresh_token: data.refresh_token || session.refresh_token,
+          expires_at: Math.floor(Date.now() / 1000) + Number(data.expires_in || 3600),
+          user: data.user || session.user,
+        });
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    async function getValidAccessToken() {
+      if (!session?.access_token) return null;
+      const nowSec = Math.floor(Date.now() / 1000);
+      if (session.expires_at && nowSec >= session.expires_at - 60) {
+        const refreshed = await refreshSessionToken();
+        if (!refreshed) {
+          saveSession(null);
+          showLogin("เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่อีกครั้ง");
+          return null;
+        }
+      }
+      return session.access_token;
+    }
+
+    async function authFetch(url, options = {}, allowRetry = true) {
+      const token = await getValidAccessToken();
+      if (!token) throw new Error("ไม่ได้เข้าสู่ระบบ");
+
+      const headers = { ...(options.headers || {}), Authorization: `Bearer ${token}` };
+      const res = await fetch(url, { ...options, headers });
+
+      if (res.status === 401 && allowRetry) {
+        const refreshed = await refreshSessionToken();
+        if (refreshed) {
+          return authFetch(url, options, false);
+        }
+        saveSession(null);
+        showLogin("เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่อีกครั้ง");
+        throw new Error("Unauthorized (session expired)");
+      }
+      return res;
+    }
+
     function logMsg(text) {
       const el = document.getElementById("auditLog");
       if (!el) return;
@@ -376,8 +568,7 @@
     function updateMeta() {
       const meta = document.getElementById("metaLine");
       if (!meta) return;
-      const mode = config.statusUrl ? "Live Proxy" : "Snapshot";
-      meta.textContent = `${mode} • ${devices.length} devices • Updated: ${lastUpdatedAt} • Safety lock active for continuous loads`;
+      meta.textContent = `Live Proxy • ${devices.length} devices • Updated: ${lastUpdatedAt} • Safety lock active for continuous loads`;
     }
 
     function hasAlert(d) {
@@ -388,7 +579,7 @@
       const sel = document.getElementById("historyDevSel");
       if (!sel) return;
       const prev = sel.value;
-      sel.innerHTML = devices.map(d => `<option value="${d.id}">${d.name}</option>`).join("");
+      sel.innerHTML = devices.map(d => `<option value="${esc(d.id)}">${esc(d.name)}</option>`).join("");
       sel.value = devices.some(d => d.id === prev) ? prev : "ebfc1d16d8f5ac5c44tpal";
     }
 
@@ -427,11 +618,11 @@
       }).join("");
 
       const xLabels = coords.filter((_, i) => i % 2 === 0).map(c =>
-        `<text x="${c.x}" y="${h - 10}" fill="#8fa1b5" font-size="11" text-anchor="middle">${c.label}</text>`
+        `<text x="${c.x}" y="${h - 10}" fill="#8fa1b5" font-size="11" text-anchor="middle">${esc(c.label)}</text>`
       ).join("");
 
       const dots = coords.map(c =>
-        `<circle cx="${c.x}" cy="${c.y}" r="3.5" fill="#38bdf8"><title>${c.label}: ${c.val}</title></circle>`
+        `<circle cx="${c.x}" cy="${c.y}" r="3.5" fill="#38bdf8"><title>${esc(c.label)}: ${c.val}</title></circle>`
       ).join("");
 
       svg.innerHTML = `
@@ -452,22 +643,11 @@
     async function fetchSupabaseHistory() {
       const btn = document.getElementById("syncSupabaseBtn");
       const devId = document.getElementById("historyDevSel").value;
-      if (!config.sbUrl || !config.sbKey) {
-        isLiveHistory = false;
-        logMsg("Supabase ยังไม่ได้ตั้งค่า — แสดงกราฟ [ข้อมูลจำลอง - รอแทนที่]");
-        renderHistoryChart();
-        return;
-      }
       if (btn) { btn.disabled = true; btn.textContent = "กำลังดึง..."; }
       try {
-        const base = config.sbUrl.replace(/\/+$/, "");
-        const table = encodeURIComponent(config.sbTable || "tuya_device_telemetry");
-        const url = `${base}/rest/v1/${table}?device_id=eq.${encodeURIComponent(devId)}&select=recorded_at,power&order=recorded_at.desc&limit=48`;
-        const res = await fetch(url, {
-          headers: {
-            apikey: config.sbKey,
-            Authorization: `Bearer ${config.sbKey}`
-          }
+        const url = `${SUPABASE_URL}/rest/v1/${encodeURIComponent(TELEMETRY_TABLE)}?device_id=eq.${encodeURIComponent(devId)}&select=recorded_at,power&order=recorded_at.desc&limit=48`;
+        const res = await authFetch(url, {
+          headers: { apikey: SUPABASE_PUBLISHABLE_KEY }
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const rows = await res.json();
@@ -495,7 +675,7 @@
       const alerts = devices.filter(hasAlert).length;
 
       document.getElementById("kpiGrid").innerHTML = `
-        <div class="kpi"><div class="label">อุปกรณ์ออนไลน์</div><div class="val">${online} / ${devices.length}</div><div class="delta">โหมด: ${config.statusUrl ? "Live Proxy" : "Snapshot / Dry-Run"}</div></div>
+        <div class="kpi"><div class="label">อุปกรณ์ออนไลน์</div><div class="val">${online} / ${devices.length}</div><div class="delta">โหมด: Live Proxy</div></div>
         <div class="kpi"><div class="label">ปลั๊กที่เปิดอยู่</div><div class="val">${plugsOn} / 5</div><div class="delta">รวมตู้เย็นและปั๊มน้ำ</div></div>
         <div class="kpi"><div class="label">กำลังไฟรวม (raw)</div><div class="val">${totalPower}</div><div class="delta">สูงสุด: ตู้เย็น (655)</div></div>
         <div class="kpi"><div class="label">แจ้งเตือน / Fault</div><div class="val" style="color:${alerts ? "var(--warn)" : "var(--ok)"}">${alerts}</div><div class="delta">Smart Lock: wrong_finger</div></div>
@@ -508,13 +688,13 @@
       document.getElementById("powerBars").innerHTML = plugs.map(d => {
         const pct = Math.round(((d.power || 0) / maxP) * 100);
         const cls = CRITICAL_IDS.has(d.id) ? "bar-fill warn" : "bar-fill";
-        return `<div class="bar-row"><span>${d.name}</span><div class="bar-track"><div class="${cls}" style="width:${pct}%"></div></div><strong>${d.power ?? 0}</strong></div>`;
+        return `<div class="bar-row"><span>${esc(d.name)}</span><div class="bar-track"><div class="${cls}" style="width:${pct}%"></div></div><strong>${d.power ?? 0}</strong></div>`;
       }).join("");
 
       document.getElementById("voltBars").innerHTML = plugs.map(d => {
         const v = d.voltage ? (d.voltage / 10).toFixed(1) : "-";
         const pct = d.voltage ? Math.min(100, Math.max(0, Math.round(((d.voltage / 10 - 200) / 60) * 100))) : 0;
-        return `<div class="bar-row"><span>${d.name}</span><div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div><strong>${v} V</strong></div>`;
+        return `<div class="bar-row"><span>${esc(d.name)}</span><div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div><strong>${v} V</strong></div>`;
       }).join("");
     }
 
@@ -538,23 +718,23 @@
 
         const actionBtn = !d.controllable
           ? `<span class="dev-id">Read-only sensor</span>`
-          : `<button type="button" data-toggle-id="${d.id}" ${locked ? "disabled title='ปลดล็อกโหลดต่อเนื่องก่อน'" : ""}>${d.powerOn ? "สั่งปิด" : "สั่งเปิด"}</button>`;
+          : `<button type="button" data-toggle-id="${esc(d.id)}" ${locked ? "disabled title='ปลดล็อกโหลดต่อเนื่องก่อน'" : ""}>${d.powerOn ? "สั่งปิด" : "สั่งเปิด"}</button>`;
 
         return `
           <article class="card">
             <div class="card-top">
               <div>
-                <div class="dev-name">${d.name}</div>
-                <div class="dev-id">${d.id}</div>
+                <div class="dev-name">${esc(d.name)}</div>
+                <div class="dev-id">${esc(d.id)}</div>
               </div>
               ${badge}
             </div>
             <div class="kv">
-              <div><span>สวิตช์ (${d.code || "-"})</span>${d.powerOn === null ? "N/A" : (d.powerOn ? "ON" : "OFF")}</div>
+              <div><span>สวิตช์ (${esc(d.code || "-")})</span>${d.powerOn === null ? "N/A" : (d.powerOn ? "ON" : "OFF")}</div>
               <div><span>กำลังไฟ / แรงดัน</span>${d.power ?? "-"} / ${d.voltage ? (d.voltage/10).toFixed(1)+"V" : "-"}</div>
             </div>
-            <div class="dev-id">${d.note} ${isCrit ? (locked ? "• [LOCKED]" : "• [UNLOCKED]") : ""}</div>
-            <div class="card-actions">${actionBtn}<span class="dev-id">cat: ${d.category}</span></div>
+            <div class="dev-id">${esc(d.note)} ${isCrit ? (locked ? "• [LOCKED]" : "• [UNLOCKED]") : ""}</div>
+            <div class="card-actions">${actionBtn}<span class="dev-id">cat: ${esc(d.category)}</span></div>
           </article>
         `;
       }).join("");
@@ -568,43 +748,29 @@
         return;
       }
       const nextState = !d.powerOn;
-      if (config.controlUrl) {
-        if (!config.token) {
-          logMsg(`กรุณาใส่ Proxy Bearer Token ในปุ่ม "ตั้งค่า Endpoint & Supabase" ก่อนสั่งงานจริง`);
-          document.getElementById("cfgBtn").click();
-          return;
+      const prevText = btn ? btn.textContent : "";
+      if (btn) { btn.disabled = true; btn.textContent = "กำลังสั่ง..."; }
+      try {
+        const res = await authFetch(CONTROL_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            device_id: id,
+            code: d.code,
+            turn_on: nextState,
+            unlock_critical: unlockCritical
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(data?.error ? `HTTP ${res.status}: ${data.error}` : `HTTP ${res.status}`);
         }
-        const prevText = btn ? btn.textContent : "";
-        if (btn) { btn.disabled = true; btn.textContent = "กำลังสั่ง..."; }
-        try {
-          const headers = {
-            "Content-Type": "application/json",
-            "Authorization": `Bearer ${config.token}`
-          };
-          const res = await fetch(config.controlUrl, {
-            method: "POST",
-            headers,
-            body: JSON.stringify({
-              device_id: id,
-              code: d.code,
-              turn_on: nextState,
-              unlock_critical: unlockCritical
-            })
-          });
-          const data = await res.json().catch(() => ({}));
-          if (!res.ok) {
-            throw new Error(data?.error ? `HTTP ${res.status}: ${data.error}` : `HTTP ${res.status}`);
-          }
-          d.powerOn = nextState;
-          logMsg(`LIVE ${nextState ? "ON" : "OFF"} -> ${d.name} (${id})`);
-        } catch (err) {
-          logMsg(`ERROR control ${d.name}: ${err.message}`);
-        } finally {
-          if (btn) { btn.disabled = false; btn.textContent = prevText; }
-        }
-      } else {
         d.powerOn = nextState;
-        logMsg(`DRY-RUN ${nextState ? "ON" : "OFF"} -> ${d.name} (${id}) [ยังไม่ได้ตั้งค่า Control URL]`);
+        logMsg(`LIVE ${nextState ? "ON" : "OFF"} -> ${d.name} (${id})`);
+      } catch (err) {
+        logMsg(`ERROR control ${d.name}: ${err.message}`);
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = prevText; }
       }
       renderAll();
     }
@@ -613,27 +779,18 @@
       const btn = document.getElementById("refreshBtn");
       if (btn) { btn.disabled = true; btn.textContent = "กำลังรีเฟรช..."; }
       try {
-        if (!config.statusUrl) {
-          lastUpdatedAt = new Date().toLocaleTimeString("th-TH", { hour12: false }) + " (Snapshot)";
-          logMsg("Refresh OK — Snapshot mode (ยังไม่ได้ตั้งค่า Status URL จึงไม่ยิง API ตรงจากเบราว์เซอร์)");
-        } else if (!config.token) {
-          logMsg(`ยังไม่ได้ใส่ Proxy Bearer Token — แสดงข้อมูล Snapshot (กดปุ่ม "ตั้งค่า Endpoint & Supabase" เพื่อใส่ token)`);
+        const res = await authFetch(STATUS_URL);
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(data?.error ? `HTTP ${res.status}: ${data.error}` : `HTTP ${res.status}`);
+        }
+        if (Array.isArray(data.devices)) {
+          devices = data.devices;
+          populateHistorySelect();
+          lastUpdatedAt = new Date().toLocaleTimeString("th-TH", { hour12: false });
+          logMsg(`LIVE refresh OK (${devices.length} devices)`);
         } else {
-          const res = await fetch(config.statusUrl, {
-            headers: { "Authorization": `Bearer ${config.token}` }
-          });
-          const data = await res.json().catch(() => ({}));
-          if (!res.ok) {
-            throw new Error(data?.error ? `HTTP ${res.status}: ${data.error}` : `HTTP ${res.status}`);
-          }
-          if (Array.isArray(data.devices)) {
-            devices = data.devices;
-            populateHistorySelect();
-            lastUpdatedAt = new Date().toLocaleTimeString("th-TH", { hour12: false });
-            logMsg(`LIVE refresh OK (${devices.length} devices)`);
-          } else {
-            throw new Error("Response JSON ไม่มี array 'devices'");
-          }
+          throw new Error("Response JSON ไม่มี array 'devices'");
         }
       } catch (err) {
         logMsg(`LIVE refresh failed: ${err.message}`);
@@ -651,6 +808,79 @@
       renderHistoryChart();
     }
 
+    // Login handlers
+    document.getElementById("pwToggleBtn").addEventListener("click", (e) => {
+      const pw = document.getElementById("loginPassword");
+      const show = pw.type === "password";
+      pw.type = show ? "text" : "password";
+      e.target.textContent = show ? "ซ่อน" : "แสดง";
+    });
+
+    document.getElementById("loginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const email = document.getElementById("loginEmail").value.trim();
+      const password = document.getElementById("loginPassword").value;
+      const btn = document.getElementById("loginBtn");
+      const errEl = document.getElementById("loginError");
+      errEl.hidden = true;
+      btn.disabled = true;
+      btn.textContent = "กำลังเข้าสู่ระบบ...";
+
+      try {
+        const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            apikey: SUPABASE_PUBLISHABLE_KEY,
+          },
+          body: JSON.stringify({ email, password }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data?.access_token) {
+          const msg = data?.msg || data?.error_description || data?.error || "อีเมลหรือรหัสผ่านไม่ถูกต้อง";
+          throw new Error(msg);
+        }
+
+        saveSession({
+          access_token: data.access_token,
+          refresh_token: data.refresh_token,
+          expires_at: Math.floor(Date.now() / 1000) + Number(data.expires_in || 3600),
+          user: data.user || { email },
+        });
+        document.getElementById("loginPassword").value = "";
+        showApp();
+        logMsg(`Signed in as ${data.user?.email || email}`);
+        refreshStatus();
+      } catch (err) {
+        errEl.textContent = err.message === "Invalid login credentials"
+          ? "อีเมลหรือรหัสผ่านไม่ถูกต้อง กรุณาลองอีกครั้ง"
+          : `เข้าสู่ระบบไม่สำเร็จ: ${err.message}`;
+        errEl.hidden = false;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "เข้าสู่ระบบ";
+      }
+    });
+
+    // Logout handler
+    document.getElementById("logoutBtn").addEventListener("click", async () => {
+      const token = session?.access_token;
+      saveSession(null);
+      unlockCritical = false;
+      document.getElementById("unlockBtn").textContent = "ปลดล็อกโหลดต่อเนื่อง: ปิด";
+      showLogin();
+      if (token) {
+        fetch(`${SUPABASE_URL}/auth/v1/logout`, {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            apikey: SUPABASE_PUBLISHABLE_KEY,
+          },
+        }).catch(() => {});
+      }
+    });
+
+    // Dashboard event handlers
     document.getElementById("deviceCards").addEventListener("click", (e) => {
       const btn = e.target.closest("button[data-toggle-id]");
       if (btn) toggleDevice(btn.getAttribute("data-toggle-id"), btn);
@@ -666,49 +896,19 @@
       renderCards();
     });
 
-    const dlg = document.getElementById("cfgDialog");
-    const statusUrlInput = document.getElementById("statusUrlInput");
-    const controlUrlInput = document.getElementById("controlUrlInput");
-    const tokenInput = document.getElementById("tokenInput");
-    const sbUrlInput = document.getElementById("sbUrlInput");
-    const sbKeyInput = document.getElementById("sbKeyInput");
-    const sbTableInput = document.getElementById("sbTableInput");
-
-    document.getElementById("cfgBtn").addEventListener("click", () => {
-      statusUrlInput.value = config.statusUrl;
-      controlUrlInput.value = config.controlUrl;
-      tokenInput.value = config.token;
-      sbUrlInput.value = config.sbUrl;
-      sbKeyInput.value = config.sbKey;
-      sbTableInput.value = config.sbTable;
-      dlg.showModal();
-    });
-    document.getElementById("cancelCfgBtn").addEventListener("click", () => dlg.close());
-    document.getElementById("cfgForm").addEventListener("submit", (e) => {
-      e.preventDefault();
-      config = {
-        statusUrl: statusUrlInput.value.trim(),
-        controlUrl: controlUrlInput.value.trim(),
-        token: tokenInput.value.trim(),
-        sbUrl: sbUrlInput.value.trim(),
-        sbKey: sbKeyInput.value.trim(),
-        sbTable: sbTableInput.value.trim() || "tuya_device_telemetry"
-      };
-      saveConfig();
-      dlg.close();
-      updateMeta();
-      logMsg(`Saved config to localStorage (status=${config.statusUrl ? "set" : "none"}, token=${config.token ? "set" : "none"}, sb=${config.sbUrl ? "set" : "none"})`);
-      refreshStatus();
-      if (config.sbKey) fetchSupabaseHistory();
-    });
-
-    populateHistorySelect();
-    updateMeta();
-    renderAll();
-    logMsg("Loaded TuyaSmartHome (pre-configured with Supabase Edge Function tuya-proxy)");
-    if (config.statusUrl && config.token) {
-      refreshStatus();
-    }
+    // Boot
+    (async () => {
+      if (session?.access_token) {
+        const token = await getValidAccessToken();
+        if (token) {
+          showApp();
+          logMsg(`Session restored for ${session?.user?.email || "user"}`);
+          refreshStatus();
+          return;
+        }
+      }
+      showLogin();
+    })();
   </script>
 </body>
 </html>
